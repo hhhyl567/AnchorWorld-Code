@@ -1,0 +1,13 @@
+-r requirements-ui.txt
+scikit-image
+opencv-python-headless
+tqdm
+easydict
+PyMaxflow
+transformers
+diffusers
+accelerate
+safetensors
+huggingface-hub
+einops
+pytest

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AnchorWorld Studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <script type="module" src="/studio.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="32" height="34" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">
+      <path d="m2 11 15-8 15 8-15 8z" fill="#ffca721c"/><path d="m2 17 15 8 15-8M2 23l15 8 15-8"/><path d="m10 11 7-3.7 7 3.7-7 3.7z" stroke="none" fill="currentColor"/>
+    </svg>
+    <span>Anchor<span>World</span></span>
+  </div>
+  <button id="mobileScene" data-icon="layers" title="Scene" class="mobile"></button>
+  <div class="case">
+    <button id="choose" aria-haspopup="dialog"><span id="worldName">New world</span><i data-icon="down"></i></button>
+    <button id="new" data-icon="plus" title="New world"></button>
+  </div>
+  <div class="tools">
+    <button id="undo" data-icon="undo" title="Undo (Ctrl / ⌘ Z)" disabled></button>
+    <button id="redo" data-icon="redo" title="Redo (Ctrl / ⌘ Shift Z)" disabled></button>
+    <b></b>
+    <button data-mode="select" data-icon="pointer" title="Select and move anchors (V)" aria-pressed="true"><span>Select</span></button>
+    <button data-mode="place" data-icon="addPin" title="Place anchor (A)" aria-pressed="false"><span>Place</span></button>
+    <button data-mode="pan" data-icon="hand" title="Pan (H)" aria-pressed="false"><span>Pan</span></button>
+    <b></b>
+    <button id="grid" data-icon="grid" title="Toggle grid (G)" aria-pressed="true"><span>Grid</span></button>
+    <button id="pins" data-icon="pin" title="Toggle anchor labels (L)" aria-pressed="true"></button>
+  </div>
+  <div class="actions">
+    <input hidden type="file" id="file" accept=".json,application/json">
+    <button id="import" data-icon="upload" title="Import JSON"><span>Import</span></button>
+    <div class="export">
+      <button id="export" data-icon="download" aria-expanded="false" title="Export"><span>Export</span><i data-icon="down"></i></button>
+      <div class="menu" id="downloads" hidden>
+        <button data-icon="file" id="saveConfig">World config (.json)</button>
+        <div id="files"></div>
+      </div>
+    </div>
+    <button id="mobileInspector" data-icon="sliders" title="Inspector" class="mobile"></button>
+  </div>
+</header>
+<main>
+  <aside id="scene" class="panel">
+    <div class="paneTitle"><i data-icon="layers"></i>Scene<button id="closeScene" data-icon="panel" title="Hide scene panel"></button></div>
+    <div class="heading">Anchors <span class="count" id="count">0</span><button id="add" data-icon="plus" title="Add anchor"></button></div>
+    <div id="anchors"></div>
+    <section id="crossTile">
+      <div class="heading">Cross-tile guide</div>
+      <select id="feature" aria-label="Cross-tile feature">
+        <option value="">None</option>
+        <option value="river">River</option>
+        <option value="road">Road</option>
+        <option value="wall">Wall</option>
+        <option value="original" hidden></option>
+      </select>
+      <div id="routes" hidden></div>
+      <small id="guided" hidden></small>
+    </section>
+    <div class="mini">
+      <div class="heading">Anchor grid <span class="size" id="dims"></span></div>
+      <div id="map"></div>
+    </div>
+  </aside>
+  <section id="stage" aria-label="World viewport">
+    <canvas id="floor"></canvas>
+    <canvas id="gl" hidden></canvas>
+    <div id="markers"></div>
+    <div class="viewbar float">
+      <button id="showScene" data-icon="panel" title="Show scene panel" hidden></button>
+      <button id="preview" data-icon="cube" aria-pressed="true">Preview</button>
+      <button id="layout" data-icon="layout" aria-pressed="false">Layout</button>
+      <button id="result" data-icon="cloud" aria-pressed="false" hidden>Result</button>
+    </div>
+    <div id="compass" aria-hidden="true">
+      <svg viewBox="0 0 72 72" width="72" height="72">
+        <g stroke-width="1.6"><path d="M35 39V12" stroke="#84d6a0"/><path d="m35 39 23 12" stroke="#ee8b82"/><path d="M35 39 12 51" stroke="#7caffb"/></g>
+        <circle cx="35" cy="39" r="3.5" fill="#b9bfca"/>
+        <circle cx="35" cy="12" r="8" fill="#84d6a0"/><circle cx="58" cy="51" r="8" fill="#ee8b82"/><circle cx="12" cy="51" r="8" fill="#7caffb"/>
+        <g text-anchor="middle" font-size="10" font-weight="700" fill="#11151a"><text x="35" y="15.5">Y</text><text x="58" y="54.5">X</text><text x="12" y="54.5">Z</text></g>
+      </svg>
+    </div>
+    <div class="stageNote"><span id="source"></span><span id="gesture"></span></div>
+    <div class="camera float">
+      <button id="viewTop" data-icon="top" title="Top view" hidden></button>
+      <button id="spin" data-icon="rotate" title="Auto-rotate" aria-pressed="false" hidden></button>
+      <button id="minus" data-icon="minus" title="Zoom out"></button>
+      <button id="zoom" title="Reset zoom">100%</button>
+      <button id="plus" data-icon="plus" title="Zoom in"></button>
+      <b></b>
+      <button id="fit" data-icon="fit" title="Fit world (F)"></button>
+    </div>
+    <div id="vmsg" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </section>
+  <aside class="panel" id="inspector">
+    <div class="tabs">
+      <button id="propertiesTab" aria-pressed="true" data-icon="sliders">Properties</button>
+      <button id="activityTab" aria-pressed="false" data-icon="pulse">Activity<span id="live"></span></button>
+      <button id="closeInspector" class="mobile" data-icon="close" title="Close inspector"></button>
+    </div>
+    <div id="properties">
+      <section id="anchorEditor">
+        <div class="heading"><span class="dot" id="pinColor"></span>Selected anchor<button id="remove" data-icon="trash" title="Remove anchor (Delete)"></button></div>
+        <div class="editorLine">
+          <label>Anchor ID<input id="aid" maxlength="80" autocomplete="off" spellcheck="false"></label>
+          <label>X<input id="ax" type="number" min="0"></label>
+          <label>Y<input id="ay" type="number" min="0"></label>
+        </div>
+        <label for="prompt">Prompt</label>
+        <textarea id="prompt" rows="6" placeholder="Describe the terrain at this anchor."></textarea>
+        <small id="imageNote" hidden></small>
+      </section>
+      <p class="empty" id="emptyAnchor" hidden>Select an anchor or click an empty grid cell to add one.</p>
+      <section class="settings">
+        <div class="heading">World settings</div>
+        <label>Run name<input id="name" maxlength="100" autocomplete="off" spellcheck="false"></label>
+        <div class="row"><label for="gw">Grid size</label>
+          <div class="pair"><input id="gw" type="number" aria-label="Grid width" min="1" max="16"><span>×</span><input id="gh" type="number" aria-label="Grid height" min="1" max="16"></div>
+        </div>
+        <div class="row"><label for="sigma">Bandwidth σ</label>
+          <input type="range" id="band" min="1" max="160" aria-label="Adjust bandwidth"><input type="number" min="1" step="any" id="sigma">
+        </div>
+        <div class="row"><label for="seed">Seed</label><input type="number" min="0" max="4294967295" id="seed"><button id="dice" title="Random seed" data-icon="dice"></button></div>
+        <details id="sampling"><summary>Sampling</summary>
+          <div class="trio"><label>Structure<input id="ssSteps" type="number" min="1"></label>
+          <label>Latent<input id="slatSteps" type="number" min="1"></label>
+          <label>CFG<input id="cfg" type="number" min="0" step="0.1"></label></div>
+        </details>
+      </section>
+    </div>
+    <div id="activity" hidden>
+      <div class="heading">Generation log</div>
+      <p id="activityInfo">Start a run to see the pipeline log here.</p>
+      <pre id="log"></pre>
+      <details><summary>Command</summary><pre id="cmd"></pre></details>
+    </div>
+    <footer>
+      <div id="running" hidden><div id="status" aria-live="polite"></div><progress id="progress" max="100"></progress></div>
+      <label class="check"><input id="dry" type="checkbox"><span>Dry run</span><span class="hint" id="dryInfo">No GPU needed</span></label>
+      <button class="primary" id="run" data-icon="spark">Generate world</button>
+      <button class="stop" id="stop" data-icon="stop" hidden>Stop generation</button>
+    </footer>
+  </aside>
+  <section id="library">
+    <div class="tabs">
+      <button id="presetTab" data-icon="library" aria-pressed="true">Presets</button>
+      <button id="resultsTab" data-icon="history" aria-pressed="false">Results <span id="nresults" class="count">0</span></button>
+      <span class="spacer"></span>
+      <button id="browse" data-icon="search" title="Browse all presets"><span>Browse all</span></button>
+      <button id="prev" data-icon="left" title="Previous"></button>
+      <button id="next" data-icon="right" title="Next"></button>
+      <button id="collapse" data-icon="down" title="Toggle library"></button>
+    </div>
+    <div id="shelf"></div>
+  </section>
+</main>
+<dialog id="libraryDialog">
+  <div class="paneTitle">World presets<button id="close" data-icon="close" title="Close"></button></div>
+  <div class="filters">
+    <input id="search" type="search" placeholder="Search presets" aria-label="Search presets">
+    <button id="onlyGuided" aria-pressed="false">Cross-tile</button>
+  </div>
+  <div id="catalog"></div>
+</dialog>
+</body>
+</html>
